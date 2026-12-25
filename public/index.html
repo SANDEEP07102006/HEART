@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardioGuard AI — Heart Disease Risk Predictor</title>
+  <meta name="description" content="Interactive machine learning heart disease risk assessment powered by an exported soft-voting ensemble (Logistic Regression, Gaussian Naive Bayes, and MLP Neural Network)." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="bg-orb bg-orb-1" aria-hidden="true"></div>
+  <div class="bg-orb bg-orb-2" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            <polyline points="3.5 12 8.5 12 10.5 9 13.5 15 15.5 12 20.5 12"></polyline>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">CardioGuard AI</span>
+          <span class="brand-sub">Heart Disease Risk Predictor</span>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span class="pill pill-live"><span class="dot"></span>Client-Side ML</span>
+        <span class="pill" id="headerAccuracyBadge">Loading metrics…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="hero">
+      <p class="eyebrow">Ensemble Machine Learning Pipeline</p>
+      <h1>Estimate Heart Disease Risk <span class="gradient-text">Instantly</span></h1>
+      <p class="hero-copy">
+        Enter 11 clinical parameters to evaluate risk using a soft-voting ensemble of
+        <strong>Logistic Regression</strong>, <strong>Gaussian Naive Bayes</strong>, and a <strong>Neural Network (MLP)</strong>
+        trained on the Heart Failure Prediction dataset. Runs 100% in your browser with zero latency.
+      </p>
+      <div class="stats-strip" id="datasetStats">
+        <div class="stat-chip">
+          <span class="stat-label">Dataset</span>
+          <strong class="stat-value" id="statRows">—</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Selected Features</span>
+          <strong class="stat-value" id="statFeatures">—</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Web Ensemble ROC-AUC</span>
+          <strong class="stat-value" id="statAuc">—</strong>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">Test Split</span>
+          <strong class="stat-value" id="statSplit">—</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <!-- Input Form Card -->
+      <div class="card form-card">
+        <div class="card-header">
+          <div>
+            <h2>Patient Clinical Profile</h2>
+            <p class="card-subtitle">Adjust values or pick a sample profile below</p>
+          </div>
+          <div class="preset-group" role="group" aria-label="Sample patient profiles">
+            <button type="button" class="btn-chip" data-preset="low">Low Risk</button>
+            <button type="button" class="btn-chip" data-preset="moderate">Moderate</button>
+            <button type="button" class="btn-chip" data-preset="high">High Risk</button>
+          </div>
+        </div>
+
+        <form id="predictionForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="age">Age <span>(years)</span></label>
+              <input id="age" name="Age" type="number" min="18" max="100" value="48" required />
+            </div>
+
+            <div class="field">
+              <label for="sex">Sex</label>
+              <select id="sex" name="Sex" required>
+                <option value="M">Male (M)</option>
+                <option value="F">Female (F)</option>
+              </select>
+            </div>
+
+            <div class="field field-span-2">
+              <label for="cp">Chest Pain Type</label>
+              <select id="cp" name="ChestPainType" required>
+                <option value="ATA">ATA — Atypical Angina</option>
+                <option value="NAP">NAP — Non-Anginal Pain</option>
+                <option value="ASY">ASY — Asymptomatic</option>
+                <option value="TA">TA — Typical Angina</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="bp">Resting BP <span>(mm Hg)</span></label>
+              <input id="bp" name="RestingBP" type="number" min="70" max="220" value="130" required />
+            </div>
+
+            <div class="field">
+              <label for="chol">Cholesterol <span>(mg/dL, 0 = unknown)</span></label>
+              <input id="chol" name="Cholesterol" type="number" min="0" max="650" value="220" required />
+            </div>
+
+            <div class="field">
+              <label for="fasting">Fasting Blood Sugar &gt; 120</label>
+              <select id="fasting" name="FastingBS" required>
+                <option value="0">No (≤ 120 mg/dL)</option>
+                <option value="1">Yes (&gt; 120 mg/dL)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="ecg">Resting ECG</label>
+              <select id="ecg" name="RestingECG" required>
+                <option value="Normal">Normal</option>
+                <option value="ST">ST — ST-T Wave Abnormality</option>
+                <option value="LVH">LVH — Left Ventricular Hypertrophy</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="maxhr">Max Heart Rate <span>(bpm)</span></label>
+              <input id="maxhr" name="MaxHR" type="number" min="60" max="220" value="155" required />
+            </div>
+
+            <div class="field">
+              <label for="angina">Exercise-Induced Angina</label>
+              <select id="angina" name="ExerciseAngina" required>
+                <option value="N">No (N)</option>
+                <option value="Y">Yes (Y)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="oldpeak">Oldpeak <span>(ST depression, -3 to 7)</span></label>
+              <input id="oldpeak" name="Oldpeak" type="number" min="-3" max="7" step="0.1" value="0.5" required />
+            </div>
+
+            <div class="field">
+              <label for="slope">ST Slope</label>
+              <select id="slope" name="ST_Slope" required>
+                <option value="Up">Up — Upsloping</option>
+                <option value="Flat">Flat — Flat</option>
+                <option value="Down">Down — Downsloping</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="imputeNotice" class="impute-notice hidden" role="status">
+            <strong>Note:</strong> Cholesterol set to <code>0</code> (missing) — automatically imputed with the training median (<span id="cholMedianVal">237</span> mg/dL), matching the Python pipeline.
+          </div>
+
+          <div id="formError" class="form-error hidden" role="alert"></div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="predictBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              Analyze Heart Risk
+            </button>
+            <button type="button" class="btn-ghost" id="resetBtn">Reset</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Result Card -->
+      <div class="card result-card">
+        <div class="card-header">
+          <div>
+            <h2>Risk Assessment</h2>
+            <p class="card-subtitle">Soft-voting ensemble probability output</p>
+          </div>
+          <span class="risk-badge risk-pending" id="riskBadge">Ready</span>
+        </div>
+
+        <div class="gauge-wrap">
+          <svg viewBox="0 0 260 150" class="gauge-svg" aria-label="Risk probability gauge">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#10b981" />
+                <stop offset="50%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#ef4444" />
+              </linearGradient>
+            </defs>
+            <path d="M 30 130 A 100 100 0 0 1 230 130" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="18" stroke-linecap="round" />
+            <path id="gaugeArc" d="M 30 130 A 100 100 0 0 1 230 130" fill="none" stroke="url(#gaugeGrad)" stroke-width="18" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+          </svg>
+          <div class="gauge-readout">
+            <span class="gauge-percent" id="riskPercent">—%</span>
+            <span class="gauge-label" id="riskHeadline">Loading model…</span>
+          </div>
+        </div>
+
+        <p class="risk-summary" id="riskSummary">
+          Enter clinical parameters and analyze to view your ensemble risk estimate and model agreement breakdown.
+        </p>
+
+        <div class="subpanel">
+          <h3>Ensemble Model Votes</h3>
+          <div class="vote-list" id="voteList">
+            <div class="vote-row">
+              <div class="vote-meta"><span>Logistic Regression</span><strong id="lrPct">—</strong></div>
+              <div class="bar-track"><div class="bar-fill bar-lr" id="lrBar"></div></div>
+            </div>
+            <div class="vote-row">
+              <div class="vote-meta"><span>Gaussian Naive Bayes</span><strong id="nbPct">—</strong></div>
+              <div class="bar-track"><div class="bar-fill bar-nb" id="nbBar"></div></div>
+            </div>
+            <div class="vote-row">
+              <div class="vote-meta"><span>Neural Network (MLP)</span><strong id="mlpPct">—</strong></div>
+              <div class="bar-track"><div class="bar-fill bar-mlp" id="mlpBar"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="subpanel">
+          <h3>Key Contributing Inputs</h3>
+          <div class="factors-list" id="factorsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model Insights Tabs -->
+    <section class="card insights-card">
+      <div class="insights-header">
+        <div>
+          <h2>Model Benchmarks &amp; Diagnostics</h2>
+          <p class="card-subtitle">Evaluated on a stratified 80/20 held-out test split with leakage-free preprocessing</p>
+        </div>
+        <div class="tab-group" role="tablist" aria-label="Model diagnostics tabs">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="comparison">Models</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="roc">ROC &amp; Matrix</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="features">Features</button>
+        </div>
+      </div>
+
+      <div class="tab-panel active" id="tab-comparison" role="tabpanel">
+        <div class="table-wrap">
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Accuracy</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1 Score</th>
+                <th>ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody id="metricsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-roc" role="tabpanel">
+        <div class="roc-grid">
+          <div class="chart-box">
+            <div class="chart-title-row">
+              <h3>Web Ensemble ROC Curve</h3>
+              <span class="pill" id="rocAucPill">AUC —</span>
+            </div>
+            <svg id="rocSvg" viewBox="0 0 380 260" class="roc-svg" aria-label="ROC Curve"></svg>
+          </div>
+          <div class="chart-box">
+            <div class="chart-title-row">
+              <h3>Confusion Matrix (Test Set)</h3>
+              <span class="pill" id="cmCountPill">— samples</span>
+            </div>
+            <div class="cm-grid" id="confusionMatrix"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tab-panel" id="tab-features" role="tabpanel">
+        <p class="tab-note">
+          Features ranked by ANOVA F-score (<code>SelectKBest</code>). Highlighted bars indicate the top 12 features kept for model training and prediction.
+        </p>
+        <div class="feature-bars" id="featureBars"></div>
+      </div>
+    </section>
+
+    <footer class="site-footer">
+      <div class="disclaimer">
+        <strong>Medical Disclaimer:</strong> This application is provided for educational and research demonstration purposes only.
+        Predictions are generated by a machine learning model trained on historical public data and must <strong>not</strong> be used as a medical diagnosis or substitute for professional clinical judgment.
+      </div>
+      <div class="footer-meta">
+        <span>CardioGuard AI · Exported scikit-learn Ensemble</span>
+        <span id="parityStatus">Checking model parity…</span>
+      </div>
+    </footer>
+  </main>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+file 2/
+__pycache__/
+*.pyc
+*.joblib
+.git/
+.venv/
+venv/
